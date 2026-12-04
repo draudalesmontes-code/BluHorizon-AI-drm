@@ -68,7 +68,7 @@ At each sprint's end, run `sprint review` with the EM.
 
 | ID | Title | Pattern / skill | Size | Timebox | Deadline | Status | Actual h | Design kept? |
 |---|---|---|---|---|---|---|---|---|
-| BH-00 | Adopt the team setup | Workflow | XS | 0.5 h | Dec 6 | To do | | |
+| BH-00 | Adopt the team setup | Workflow | XS | 0.5 h | Dec 6 | In progress (started Dec 4) | | |
 | BH-01 | Merge postgres-migration into main, fix READMEs | Small, honest PRs | S | 3 h | Dec 11 | To do | | |
 | BH-02 | Remove legacy duplicate code, fix the stale smoke test | Dead-code removal | S | 2 h | Dec 16 | To do | | |
 | BH-03 | File text extractors as a strategy registry | Strategy (dict registry) | S | 2.5 h | Dec 19 | To do | | |
