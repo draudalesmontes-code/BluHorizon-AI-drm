@@ -146,8 +146,9 @@ async def run_agent(request: AgentRequest,  user_id: int = Depends(get_current_u
     try:
         all_tools = get_all_tools()
 
-        # document search is always available — the agent decides when to use it
-        tools = [all_tools["search_documents"]]
+        tools = []
+        if request.use_rag:
+            tools.append(all_tools["search_documents"])
         if request.use_web_search:
             tools.append(all_tools["web_search"])
         if request.use_code:
