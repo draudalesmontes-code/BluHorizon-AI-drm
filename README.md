@@ -4,22 +4,22 @@ Full-stack agentic RAG application with a Flutter frontend, a Python FastAPI bac
 
 ## What It Does
 
-BluHorizon AI lets users register, log in, upload documents, index them into a user-scoped Postgres vector store, and chat with an agent that can combine Claude responses with document search, web search, and Python execution. The app is packaged with Docker Compose so the Postgres database, API, and Flutter web UI can run together.
+BluHorizon AI lets users register, log in, upload documents, index them into a user-scoped Postgres vector store, and chat with an agent that can combine Claude responses with document search, web search, and limited Python execution. The app is packaged with Docker Compose so the Postgres database, API, and Flutter web UI can run together.
 
 > **Caveat:** `execute_python` is not a real sandbox: it runs `exec()` inside the API process with a trimmed builtins dict, which is not a security boundary (BH-12 fixes it).
 
-## Stack
+## Main Branch Stack
 
 | Layer | Technology |
 | --- | --- |
 | Frontend | Flutter, Dart, Material 3, login screen, `http`, `flutter_markdown`, `google_fonts`, `file_picker`, `shared_preferences`, `uuid` |
-| Backend API | Python 3.11 (Docker image), FastAPI, Uvicorn, Pydantic, pydantic-settings |
+| Backend API | Python 3.11, FastAPI, Uvicorn, Pydantic, pydantic-settings |
 | Auth | JWT bearer auth, `python-jose`, `passlib[bcrypt]`, `bcrypt`, `email-validator` |
 | LLM | Anthropic Claude via `anthropic` SDK |
 | Agent Tools | Tavily web search, `execute_python` (not sandboxed, see caveat above), RAG document search |
 | RAG | HyDE query expansion, Sentence Transformers embeddings, pgvector similarity search, score-gap chunk filtering |
 | Embeddings | `sentence-transformers` with `all-MiniLM-L6-v2` 384-dimensional vectors |
-| Storage | PostgreSQL 16 + pgvector for users, documents, chunks, embeddings, conversations, and messages |
+| Storage | PostgreSQL 16 with pgvector for users, documents, chunks, embeddings, conversations, and messages |
 | File Ingestion | Plain text/code/data files, PDF via `pypdf`, DOCX via `python-docx`, XLSX via `openpyxl` |
 | Deployment | Docker, Docker Compose, `pgvector/pgvector:pg16`, Nginx for the Flutter web build |
 | Tests | `pytest`: 49 collected in `Backend/tests` (36 service, 13 RAG eval), plus a Flutter widget test scaffold |
@@ -34,7 +34,7 @@ The older SQLite/FAISS implementation lives under `Backend/services/legacy/` for
 | `postgres-migration` | Where the Postgres work was built: pgvector Docker DB, schema/migrations, Postgres stores, auth, login UI, and RAG evaluation tests. |
 | `bh-01-merge-postgres` | BH-01: merges `postgres-migration` into `main`'s history. |
 
-## Runtime Architecture
+## Main Branch Runtime Architecture
 
 `docker-compose.yml` is the main way to run the full stack.
 
