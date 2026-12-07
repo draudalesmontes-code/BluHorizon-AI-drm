@@ -6,6 +6,8 @@ Full-stack agentic RAG application with a Flutter frontend, a Python FastAPI bac
 
 BluHorizon AI lets users register, log in, upload documents, index them into a user-scoped Postgres vector store, and chat with an agent that can combine Claude responses with document search, web search, and limited Python execution. The app is packaged with Docker Compose so the Postgres database, API, and Flutter web UI can run together.
 
+> **Caveat:** `execute_python` is not a real sandbox: it runs `exec()` inside the API process with a trimmed builtins dict, which is not a security boundary (BH-12 fixes it).
+
 ## Main Branch Stack
 
 | Layer | Technology |
@@ -14,13 +16,15 @@ BluHorizon AI lets users register, log in, upload documents, index them into a u
 | Backend API | Python 3.11, FastAPI, Uvicorn, Pydantic, pydantic-settings |
 | Auth | JWT bearer auth, `python-jose`, `passlib[bcrypt]`, `bcrypt`, `email-validator` |
 | LLM | Anthropic Claude via `anthropic` SDK |
-| Agent Tools | Tavily web search, restricted Python execution, RAG document search |
+| Agent Tools | Tavily web search, `execute_python` (not sandboxed, see caveat above), RAG document search |
 | RAG | HyDE query expansion, Sentence Transformers embeddings, pgvector similarity search, score-gap chunk filtering |
 | Embeddings | `sentence-transformers` with `all-MiniLM-L6-v2` 384-dimensional vectors |
 | Storage | PostgreSQL 16 with pgvector for users, documents, chunks, embeddings, conversations, and messages |
 | File Ingestion | Plain text/code/data files, PDF via `pypdf`, DOCX via `python-docx`, XLSX via `openpyxl` |
 | Deployment | Docker, Docker Compose, `pgvector/pgvector:pg16`, Nginx for the Flutter web build |
-| Tests | `pytest` service/evaluation tests and Flutter widget test scaffold |
+| Tests | `pytest`: 49 collected in `Backend/tests` (36 service, 13 RAG eval), plus a Flutter widget test scaffold |
+
+The older SQLite/FAISS implementation lives under `Backend/services/legacy/` for reference only; it is not on the active request path.
 
 ## Branches
 
@@ -48,7 +52,7 @@ The Postgres stack starts a `db` service, initializes SQL files from `Backend/da
 
 ```text
 docker-compose.yml
-|-- db: PostgreSQL 16 + pgvector on localhost:5432
+|-- db: PostgreSQL 16 + pgvector, host port 55432 -> container 5432
 |   |-- Backend/database/blu_schema.sql
 |   `-- Backend/database/migrations/*.sql
 |-- api: FastAPI on http://localhost:8000
@@ -116,7 +120,7 @@ User question
   -> Claude answers using the retrieved context
 ```
 
-Agent chat uses the same document search path as a tool and can also call Tavily web search or the restricted Python tool when those toggles are enabled in the Flutter UI.
+Agent chat uses the same document search path as a tool and can also call Tavily web search or `execute_python` when those toggles are enabled in the Flutter UI.
 
 ## Persistence
 
@@ -130,7 +134,7 @@ Runtime data is stored in Postgres. The Docker Compose `postgres_data` volume pe
 | `conversations` | User-owned chat sessions |
 | `messages` | Conversation message history |
 
-The compose file may still mount `./Backend/faiss_data` for compatibility with older code paths, but the active RAG path stores and searches embeddings through Postgres/pgvector.
+The compose file still mounts `./Backend/faiss_data` and sets `FAISS_INDEX_PATH` for the legacy code path, but the active RAG path stores and searches embeddings through Postgres/pgvector.
 
 ## API Surface
 
@@ -157,27 +161,37 @@ Except for `/` and `/auth/*`, application endpoints require an `Authorization: B
 
 ## Environment Variables
 
-Create a `.env` file at the project root before running the backend or Docker Compose.
+Copy `.env.example` to `.env` at the project root and fill in real values:
 
 ```env
-ANTHROPIC_API_KEY=your_anthropic_key
-TAVILY_API_KEY=your_tavily_key
-DATABASE_URL=postgresql://postgres:your_password@db:5432/bluhorizon
-SECRET_KEY=replace_with_a_long_random_secret
+ANTHROPIC_API_KEY=replace_me
+TAVILY_API_KEY=replace_me
+POSTGRES_PASSWORD=local_dev_password
 
-# Optional defaults from Backend/config.py
+# For running the backend, tests, or evals on the host (Compose maps Postgres to 55432).
+DATABASE_URL=postgresql://postgres:local_dev_password@127.0.0.1:55432/bluhorizon
+
+# docker-compose maps this into DATABASE_URL for the API container.
+DOCKER_DATABASE_URL=postgresql://postgres:local_dev_password@db:5432/bluhorizon
+
+SECRET_KEY=replace_me_with_any_long_random_string
 CLAUDE_MODEL=claude-haiku-4-5
 MAX_TOKENS=4096
+FAISS_INDEX_PATH=./faiss_data
 ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=1440
 ```
 
-`ANTHROPIC_API_KEY`, `TAVILY_API_KEY`, `DATABASE_URL`, and `SECRET_KEY` are required because the settings object loads them without fallback values. When running the backend directly on your machine instead of inside Docker Compose, use `localhost` in `DATABASE_URL` instead of `db`.
+`Backend/config.py` has no defaults for `ANTHROPIC_API_KEY`, `TAVILY_API_KEY`, `DATABASE_URL`, or `SECRET_KEY`, so they must be set when running the backend directly. Under Docker Compose, `docker-compose.yml` supplies placeholder defaults so a fresh clone can build and boot before real API keys are added; live AI features need real keys.
+
+Postgres listens on host port `55432` (not `5432`) to avoid clashing with a local macOS Postgres. Inside the Compose network the API reaches it at `db:5432`.
 
 ## Run With Docker Compose
 
 ```bash
-docker-compose up --build
+cp .env.example .env
+# Fill in ANTHROPIC_API_KEY, TAVILY_API_KEY, and SECRET_KEY.
+docker compose up --build
 ```
 
 Then open:
@@ -185,7 +199,7 @@ Then open:
 - Frontend: `http://localhost:3001`
 - Backend health check: `http://localhost:8000/`
 - FastAPI docs: `http://localhost:8000/docs`
-- Postgres: `localhost:5432`
+- Postgres: `localhost:55432`
 
 ## Run Locally
 
@@ -199,6 +213,8 @@ pip install -r requirements.txt
 cd Backend
 uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
+
+Use the host `DATABASE_URL` from `.env.example` (`127.0.0.1:55432`).
 
 Frontend:
 
@@ -221,38 +237,66 @@ The Flutter document picker currently exposes `.txt`, `.md`, `.json`, `.py`, `.j
 
 ## Tests
 
-Backend service tests:
+`pytest --collect-only -q` from the repo root collects **49 tests** in `Backend/tests`:
+
+| File | Tests | Notes |
+| --- | --- | --- |
+| `services_unit_test.py` | 36 | Service unit tests; legacy FAISS tests skip automatically if `faiss` is not installed |
+| `rag_eval_test.py` | 13 | 5 free harness checks + 8 live `llm_eval` checks (4 eval cases, each run with HyDE and raw-question retrieval) |
+
+`Backend/test_all.py` holds 11 older manual smoke checks. It is not part of the pytest suite or the runner, and it is stale: it calls `/agent/...` instead of `/agents/...` and sends no JWT.
+
+### Test runner
+
+From `Backend/`, run the grouped backend suite with area headers and RAG metric output:
 
 ```bash
-cd Backend
-python -m pytest tests/services_unit_test.py -v
+python3 run_test_suite.py
 ```
 
-RAG evaluator tests without live LLM calls:
+It runs the service unit tests and the free RAG eval harness, and skips paid/live Claude and Postgres-backed checks by default. To include them, start Postgres, configure `.env`, and opt in:
 
 ```bash
-cd Backend
-python -m pytest tests/rag_eval_test.py -v -m "not llm_eval"
+python3 run_test_suite.py --include-live
 ```
 
-Live RAG quality evaluations against Postgres and Claude:
+For local macOS runs, use Python 3.12 and install the test dependencies without legacy FAISS:
 
 ```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.eval.txt
 cd Backend
-RUN_LLM_EVALS=1 python -m pytest tests/rag_eval_test.py -v -m llm_eval
+python run_test_suite.py
 ```
 
-Manual API smoke test:
+You can run the same suite inside Docker after the image is built:
 
 ```bash
-cd Backend
-uvicorn main:app --reload
-python test_all.py
+docker compose run --rm api python run_test_suite.py
+docker compose run --rm api python run_test_suite.py --include-live
 ```
 
-Note: `Backend/test_all.py` is intended as a manual smoke script and should be checked before use because its agent examples may need the `/agents/...` prefix used by the actual FastAPI router.
+### LLM evaluations
 
-Flutter tests:
+From `Backend/`, run the free evaluator/harness tests:
+
+```bash
+SHOW_RAG_METRICS=1 python3 -m pytest tests/rag_eval_test.py -v -s -m "not llm_eval"
+```
+
+To run the end-to-end RAG quality cases against Postgres and Claude (uses API tokens), start the database, configure `.env`, and opt in:
+
+```bash
+RUN_LLM_EVALS=1 SHOW_RAG_METRICS=1 python3 -m pytest tests/rag_eval_test.py -v -s -m llm_eval
+```
+
+The live suite runs every eval case twice, once with HyDE retrieval and once with raw-question retrieval. Its metric output includes deterministic answer accuracy gates, LLM judge scores, chunks/sources used, and timings for HyDE generation, retrieval, answer generation, and total RAG time.
+
+Evaluation cases live in `Backend/tests/eval_cases.json`; add cases there to expand the benchmark without changing the runner.
+
+### Flutter tests
 
 ```bash
 cd frontend
@@ -266,5 +310,5 @@ flutter test
 - Uploaded files are parsed in memory, chunked with `tiktoken`, embedded with Sentence Transformers, and stored in Postgres.
 - pgvector stores 384-dimensional embeddings and supports user-scoped similarity search across uploaded document chunks.
 - RAG retrieval uses a floor score, minimum chunk count, maximum chunk count, and largest score-gap cutoff instead of a fixed top-K response.
-- The Python execution tool uses a deliberately small builtins allowlist and is meant for calculations or simple transformations, not arbitrary system access.
+- `execute_python` trims the builtins passed to `exec()`, but that is not isolation; see the caveat at the top (BH-12).
 - `.env`, `faiss_data/`, `venv/`, and Python cache files are ignored by Git.
