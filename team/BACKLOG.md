@@ -35,10 +35,10 @@ Hours are focused BluHorizon time, fitted around about 4 applications a day and 
 |---|---|---|---|---|---|
 | 0 | Thu Dec 3 to Sun Dec 6 | BH-00 | 0.5 | Pace | First `standup` |
 | 1 | Mon Dec 7 to Sun Dec 13 | BH-01 | 3 | Pace, Agreed solutions | BH-01 closed by Fri Dec 11 |
-| 2 | Mon Dec 14 to Sun Dec 20 | BH-02, BH-03 | 4.5 | Simplicity | Sprint 1 review on Sat Dec 19 |
-| 3 | Mon Dec 21 to Sun Dec 27 (off Dec 24 and 25) | BH-04 | 4 | Simplicity, Agreed solutions | |
-| 4 | Mon Dec 28 to Sun Jan 3 (off Dec 31 and Jan 1) | Finish BH-04 by Wed Dec 30, start BH-05 | 3 | Agreed solutions | |
-| 5 | Mon Jan 4 to Sun Jan 10 | BH-05 | 3 | Agreed solutions | Sprint 2 review on Fri Jan 8, plus a **mid-plan check** of all three areas |
+| 2 | Mon Dec 14 to Sun Dec 20 | BH-14, BH-15, start BH-16 (AWS) | 3.75 | Pace | Sprint 1 review on Sat Dec 19 |
+| 3 | Mon Dec 21 to Sun Dec 27 (off Dec 24 and 25) | BH-16, BH-17 (AWS) | 1.5 | Pace, Simplicity | |
+| 4 | Mon Dec 28 to Sun Jan 3 (off Dec 31 and Jan 1) | Finish BH-17 by Wed Dec 30 | 1.5 | Agreed solutions | |
+| 5 | Mon Jan 4 to Sun Jan 10 | BH-18, BH-19 (AWS) | 3 | Agreed solutions | DVA-C03 exam Sat Jan 9. Sprint 2 review on Fri Jan 8, plus a **mid-plan check** of all three areas |
 | 6 | Mon Jan 11 to Sun Jan 17 | BH-06 | 4 | Simplicity | |
 | 7 | Mon Jan 18 to Sun Jan 24 | BH-07 | 5 | Pace, Agreed solutions | Sprint 3 review on Fri Jan 22 |
 | 8 | Mon Jan 25 to Sun Jan 31 | BH-08 | 5 | Agreed solutions, Pace | |
@@ -47,6 +47,12 @@ Hours are focused BluHorizon time, fitted around about 4 applications a day and 
 | 11 | Mon Feb 15 to Sun Feb 21 | BH-11 | 5 | Simplicity, Agreed solutions | Sprint 5 review on Fri Feb 19 |
 | 12 | Mon Feb 22 to Sun Feb 28 | BH-12 | 6 | Simplicity, Agreed solutions | **Final review** of all three areas on Sun Feb 28 |
 | 13 | Mar 1 to 5 (stretch) | BH-13 | 6 | Pace, Simplicity | Only if no offer process is in its final rounds |
+| BH-14 | AWS guardrails and SAM skeleton | AWS hands-on | XS | 1 h | Dec 15 | To do | | |
+| BH-15 | RDS Postgres with pgvector | AWS hands-on | S | 1.5 h | Dec 17 | To do | | |
+| BH-16 | Bedrock embeddings and LLM | AWS hands-on | S | 2 h | Dec 21 | To do | | |
+| BH-17 | FastAPI on Lambda + API Gateway | AWS hands-on | M | 2.5 h | Dec 30 | To do | | |
+| BH-18 | GitHub Actions deploy with OIDC | AWS hands-on | S | 1.5 h | Jan 6 | To do | | |
+| BH-19 | Live eval, README numbers | AWS hands-on | XS | 1 h | Jan 8 | To do | | |
 
 Interview weeks: tell the EM in `standup`. That week's ticket moves one week later, and the schedule shifts.
 
@@ -68,8 +74,8 @@ At each sprint's end, run `sprint review` with the EM.
 
 | ID | Title | Pattern / skill | Size | Timebox | Deadline | Status | Actual h | Design kept? |
 |---|---|---|---|---|---|---|---|---|
-| BH-00 | Adopt the team setup | Workflow | XS | 0.5 h | Dec 6 | In progress (started Dec 4) | | |
-| BH-01 | Merge postgres-migration into main, fix READMEs | Small, honest PRs | S | 3 h | Dec 11 | To do | | |
+| BH-00 | Adopt the team setup | Workflow | XS | 0.5 h | Dec 6 | Done (Dec 4, PR #1: 11 files, +749/-0, docs only) | ~1.3 h (270%) | Yes (agreed late, noted) |
+| BH-01 | Merge postgres-migration into main, fix READMEs | Small, honest PRs | S | 3 h | Dec 11 | In progress (started Dec 7) | | |
 | BH-02 | Remove legacy duplicate code, fix the stale smoke test | Dead-code removal | S | 2 h | Dec 16 | To do | | |
 | BH-03 | File text extractors as a strategy registry | Strategy (dict registry) | S | 2.5 h | Dec 19 | To do | | |
 | BH-04 | Agent tools as a command registry | Command + registry | M | 4 h | Dec 30 | To do | | |
@@ -84,6 +90,52 @@ At each sprint's end, run `sprint review` with the EM.
 | BH-13 | Flutter chat state and UI polish | Observer (ChangeNotifier) | L | 6 h | Mar 5 (stretch) | To do | | |
 
 ---
+
+## AWS deployment track (Dec 14 to Jan 8, added Dec 7)
+
+Goal: BluHorizon runs on AWS with a public URL, deploys from GitHub Actions, and the README shows live eval numbers. It doubles as hands-on prep for the **AWS Developer Associate (DVA-C03) exam on Sat Jan 9**. It uses the existing BluHorizon blocks from Dec 14 to Jan 8. BH-02 to BH-05 move to Jan 11 and later (see the plan note below).
+
+**Cost rules:** budget alarm at $10 before anything else. No NAT gateway, no ALB, nothing always-on except the small database. Tear down or stop RDS if the bill passes $15.
+
+**Architecture:** API Gateway (HTTP API) → Lambda (container image from ECR, FastAPI through the AWS Lambda Web Adapter) → RDS PostgreSQL with pgvector. LLM and embeddings through Bedrock. Infrastructure in one AWS SAM template. Why not ECS: Fargate plus a load balancer costs about $25 a month idle, and Lambda, API Gateway and SAM are core exam topics.
+
+| ID | Title | Exam topics | Size | Est. | Blocks |
+|---|---|---|---|---|---|
+| BH-14 | AWS account guardrails and SAM skeleton | IAM, SAM, CloudFormation | XS | 1 h | Mon Dec 14, Tue Dec 15 |
+| BH-15 | RDS Postgres with pgvector, secrets in Secrets Manager | RDS, Secrets Manager, KMS, security groups | S | 1.5 h | Wed Dec 16 to Thu Dec 17 |
+| BH-16 | Bedrock for embeddings and the LLM (drop sentence-transformers) | Bedrock, IAM roles, SDK retries | S | 2 h | Fri Dec 18, Mon Dec 21 |
+| BH-17 | FastAPI on Lambda behind API Gateway | Lambda, ECR, API Gateway, CloudWatch, X-Ray | M | 2.5 h | Wed Dec 23, Mon Dec 28, Wed Dec 30 |
+| BH-18 | CI/CD: GitHub Actions deploys with OIDC | CodeDeploy-style traffic shifting, OIDC, SAM deploy | S | 1.5 h | Mon Jan 4, Wed Jan 6 |
+| BH-19 | Live eval against the AWS URL, numbers in the README | CloudWatch metrics, cost | XS | 1 h | Fri Jan 8 (first hour) |
+
+Total about 9.5 h of the 9.75 h of blocks. Fri Jan 8's last 30 minutes stay for the sprint review and mid-plan check.
+
+### BH-14 · AWS account guardrails and SAM skeleton (XS, 1 h, Dec 15)
+**Do:** IAM Identity Center user with MFA (never use root), AWS Budgets alarm at $10, AWS CLI and SAM CLI installed. `infra/template.yaml` with one hello-world Lambda behind an HTTP API. `sam deploy --guided` once, curl the URL, then delete nothing yet.
+**Done when:** the URL answers, and the budget alarm email is confirmed.
+
+### BH-15 · RDS Postgres with pgvector (S, 1.5 h, Dec 17)
+**Do:** RDS PostgreSQL 16, `db.t4g.micro`, 20 GB gp3, single AZ, backups 1 day. Master password managed by Secrets Manager. Publicly accessible, but the security group only allows your IP for now (no NAT gateway, so Lambda stays outside the VPC; write down this trade-off in `team/designs/BH-15.md`). Run `CREATE EXTENSION vector;` and the schema files.
+**Out of scope:** RDS Proxy, Multi-AZ, a private VPC setup.
+
+### BH-16 · Bedrock for embeddings and the LLM (S, 2 h, Dec 21)
+**Do:** Request model access for Titan Text Embeddings V2 and a Claude model on Bedrock (eu region). An `EmbeddingProvider` and an `LLMClient` interface with a Bedrock implementation each (an early, small slice of BH-06). Change the `vector(...)` column to Titan's dimension and re-ingest the sample documents. Keep the Anthropic API path behind a setting for local dev.
+**Why:** sentence-transformers pulls in PyTorch, which makes the Lambda image several GB with slow cold starts.
+**Done when:** the unit tests pass with fakes, and one manual question returns a cited answer through Bedrock.
+
+### BH-17 · FastAPI on Lambda behind API Gateway (M, 2.5 h, Dec 30)
+**Do:** A `Dockerfile.lambda` (AWS Lambda Python base image plus the Lambda Web Adapter layer), pushed to ECR by SAM. The function gets the DB secret ARN and the Bedrock model IDs as environment variables, and an execution role with only `secretsmanager:GetSecretValue` on that secret and `bedrock:InvokeModel` on those models. Timeout 30 s, memory 1024 MB. Turn on X-Ray tracing. Allow the Lambda to reach RDS (document how: security group rule plus SSL).
+**Done when:** `/health` and one chat request work on the API Gateway URL, and a trace shows the Bedrock and DB calls.
+
+### BH-18 · CI/CD with GitHub Actions and OIDC (S, 1.5 h, Jan 6)
+**Do:** An IAM role that trusts GitHub's OIDC provider for this repo's `main` branch only. Workflow: on PR, lint and `pytest -m "not llm_eval"`; on push to `main`, also `sam build` and `sam deploy` with `AutoPublishAlias: live` and `DeploymentPreference: Canary10Percent5Minutes`. No AWS keys in GitHub secrets.
+**Note:** this covers the CI part of BH-10, which shrinks to the Makefile and pre-commit.
+
+### BH-19 · Live eval and README numbers (XS, 1 h, Jan 8)
+**Do:** Run the existing eval cases against the API Gateway URL. Record pass rate, p50 and p95 latency, cold start time, and the estimated cost per question. Add an "Deployed on AWS" README section with a Mermaid architecture diagram, those numbers and the date. These numbers are interview talking points.
+**After the exam:** stop RDS (or snapshot and delete it) if the demo URL isn't needed in applications.
+
+**Plan note (Dec 7):** BH-02/03 move to the Jan 11 week, BH-04 to Jan 18, BH-05 to Jan 25, BH-06 to Feb 1, and the rest shifts about three weeks. BH-12 and BH-13 become stretch. The EM adjusts dates at each sprint review.
 
 ## Tickets
 
@@ -256,4 +308,6 @@ Each ticket has a **design sketch**. It is the starting point for the design agr
 ## Parking lot
 (Ideas that came up during a ticket. The EM decides if and when they become tickets.)
 
--
+- (BH-00, Sam) `Backend/test_rag.py` connects to Postgres at import time, so `pytest -m "not llm_eval"` errors at collection without a live DB. Candidate for BH-02 or BH-08.
+- (BH-00) Automated check that `.claude/agents/` matches `team/agents/` (source of truth), e.g. a `diff -r` step. Candidate for BH-10 (CI).
+- (Dec 7, outside any ticket) Branch `restore-rag-toggle` (`dc222118`, pushed): restores the RAG toggle in `chat_screen.dart` + `Backend/routers/agents.py`. Code change with no ticket, design or review. EM to decide: own small ticket, or fold into BH-13.
