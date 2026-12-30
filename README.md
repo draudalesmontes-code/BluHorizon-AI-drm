@@ -28,21 +28,7 @@ The older SQLite/FAISS implementation lives under `Backend/services/legacy/` for
 
 ## Branches
 
-The README describes the current `main` branch, which is the Postgres-backed stack. In older checkouts, the same Postgres work may still appear as `postgres-migration`; treat that branch as the migration/pre-merge version of the current architecture.
-
-| Branch | Purpose | Stack Notes |
-| --- | --- | --- |
-| `main` | Current full-stack RAG app | Flutter frontend, FastAPI backend, Claude/Tavily tools, Postgres/pgvector retrieval, JWT auth, password hashing, SQL migrations, and user-scoped data. |
-| `postgres-migration` | Historical migration branch, if present | Contains the Postgres migration work before it is treated as main: pgvector Docker DB, schema/migrations, Postgres stores, auth, login UI, and RAG evaluation tests. |
-
-If an older clone still has the Postgres implementation only on the migration branch, switch to it with:
-
-```bash
-git fetch origin
-git switch --track origin/postgres-migration
-```
-
-Once that work is merged or fast-forwarded into `main`, use `main` as the source of truth.
+`main` is the only long-lived branch and contains the full Postgres-backed stack. The earlier `postgres-migration` branch has been merged into it and deleted.
 
 The Postgres stack starts a `db` service, initializes SQL files from `Backend/database/`, and maps the Flutter web frontend to `http://localhost:3001`.
 
