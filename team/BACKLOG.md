@@ -75,7 +75,7 @@ At each sprint's end, run `sprint review` with the EM.
 | ID | Title | Pattern / skill | Size | Timebox | Deadline | Status | Actual h | Design kept? |
 |---|---|---|---|---|---|---|---|---|
 | BH-00 | Adopt the team setup | Workflow | XS | 0.5 h | Dec 6 | Done (Dec 4, PR #1: 11 files, +749/-0, docs only) | ~1.3 h (270%) | Yes (agreed late, noted) |
-| BH-01 | Merge postgres-migration into main, fix READMEs | Small, honest PRs | S | 3 h | Dec 11 | In progress (started Dec 7) | | |
+| BH-01 | Merge postgres-migration into main, fix READMEs | Small, honest PRs | S | 3 h | Dec 11 | Done (Dec 7, PR #2: 66 files +2665/-365 incl. merge; hand edits README +73/-29) | 2 h (67%) | Drifted in R1 (extra README edits), reverted before merge |
 | BH-02 | Remove legacy duplicate code, fix the stale smoke test | Dead-code removal | S | 2 h | Dec 16 | To do | | |
 | BH-03 | File text extractors as a strategy registry | Strategy (dict registry) | S | 2.5 h | Dec 19 | To do | | |
 | BH-04 | Agent tools as a command registry | Command + registry | M | 4 h | Dec 30 | To do | | |
@@ -311,3 +311,4 @@ Each ticket has a **design sketch**. It is the starting point for the design agr
 - (BH-00, Sam) `Backend/test_rag.py` connects to Postgres at import time, so `pytest -m "not llm_eval"` errors at collection without a live DB. Candidate for BH-02 or BH-08.
 - (BH-00) Automated check that `.claude/agents/` matches `team/agents/` (source of truth), e.g. a `diff -r` step. Candidate for BH-10 (CI).
 - (Dec 7, outside any ticket) Branch `restore-rag-toggle` (`dc222118`, pushed): restores the RAG toggle in `chat_screen.dart` + `Backend/routers/agents.py`. Code change with no ticket, design or review. EM to decide: own small ticket, or fold into BH-13.
+- (BH-01, Sam) README test count is 49 from the repo root, but the Tests section says to work from `Backend/`, where collection gives 60 + 1 error (`test_rag.py`). Align the two in BH-02.
